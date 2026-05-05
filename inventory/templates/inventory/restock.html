@@ -1,0 +1,27 @@
+{% extends "inventory/base.html" %}
+{% block title %}Restock {{ ingredient.name }} — BrewTrack{% endblock %}
+{% block content %}
+
+<div style="max-width:420px;margin:0 auto">
+  <a href="{% url 'inventory' %}" class="text-muted" style="font-size:13px;display:inline-flex;align-items:center;gap:6px;margin-bottom:20px">← Back to Inventory</a>
+  <div class="card">
+    <div class="card-title">📦 Restock Ingredient</div>
+    <div style="margin-bottom:20px">
+      <div style="font-size:20px;font-weight:800;color:var(--text)">{{ ingredient.name }}</div>
+      <div style="font-size:13px;color:var(--muted);margin-top:4px">
+        Current stock: <span class="mono {% if ingredient.status == 'ok' %}text-accent2{% elif ingredient.status == 'low' %}text-warn{% else %}text-danger{% endif %}">{{ ingredient.stock|floatformat:0 }}{{ ingredient.unit }}</span>
+        &nbsp;·&nbsp;Status: <span class="badge badge-{{ ingredient.status }}">{{ ingredient.status|capfirst }}</span>
+      </div>
+    </div>
+    <form method="post" style="display:flex;flex-direction:column;gap:14px">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Quantity to add ({{ ingredient.unit }})</label>
+        <input type="number" name="quantity" value="{{ ingredient.reorder_qty|floatformat:0 }}" min="1" class="form-input" step="any">
+      </div>
+      <button type="submit" class="btn btn-primary">✅ Confirm Restock</button>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends "inventory/base.html" %}
+{% block title %}Sales History — CafeTrack{% endblock %}
+{% block content %}
+
+<div class="flex-between" style="margin-bottom:20px">
+  <div>
+    <div style="font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px">📂 Sales History</div>
+    <div style="font-size:24px;font-weight:800;color:var(--text)">All Past Orders</div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center">
+    <form method="get" style="display:flex;gap:8px;align-items:center">
+      <input type="date" name="date" value="{{ selected_date }}" class="form-input" style="font-size:12px;padding:7px 12px" onchange="this.form.submit()">
+      {% if selected_date %}
+      <a href="{% url 'sales_history' %}" class="btn btn-outline" style="font-size:12px;padding:7px 12px">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<!-- Summary Bar -->
+<div class="grid-4" style="margin-bottom:20px">
+  <div class="stat-card">
+    <div class="stat-label">🧾 Total Orders</div>
+    <div class="stat-value">{{ total_orders }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">☕ Items Sold</div>
+    <div class="stat-value">{{ total_items }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">💰 Revenue</div>
+    <div class="stat-value mono text-accent" style="font-size:22px">₱{{ total_revenue|floatformat:2 }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">📅 Period</div>
+    <div class="stat-value" style="font-size:14px;font-weight:700;margin-top:6px">
+      {% if selected_date %}{{ selected_date }}{% else %}All Time{% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Orders Table -->
+<div class="card">
+  <div class="flex-between" style="margin-bottom:16px">
+    <div class="card-title" style="margin-bottom:0">🗂️ Order Records</div>
+    <span style="font-size:11px;color:var(--muted)">{{ sales|length }} record{{ sales|length|pluralize }}</span>
+  </div>
+
+  {% if not sales %}
+  <div style="color:var(--muted);font-size:13px;text-align:center;padding:40px 0">
+    No sales found{% if selected_date %} for {{ selected_date }}{% endif %}.
+  </div>
+  {% else %}
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Order</th>
+        <th>Date</th>
+        <th>Time</th>
+        <th>Items</th>
+        <th style="text-align:right">Total</th>
+        <th style="text-align:center">Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for sale in sales %}
+      <tr id="hist-row-{{ sale.pk }}">
+        <td><span class="mono" style="font-weight:700;color:var(--accent)">#{{ sale.pk }}</span></td>
+        <td style="color:var(--muted);font-size:12px">{{ sale.created_at|date:"M d, Y" }}</td>
+        <td style="color:var(--muted);font-size:12px;font-family:'DM Mono',monospace">{{ sale.created_at|time:"H:i" }}</td>
+        <td>
+          <div style="display:flex;flex-wrap:wrap;gap:4px">
+            {% for item in sale.items.all %}
+            <span style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:2px 7px;font-size:11px">
+              {{ item.product.emoji }} <strong>{{ item.quantity }}x</strong> {{ item.product.name }}
+            </span>
+            {% endfor %}
+          </div>
+        </td>
+        <td style="text-align:right;font-family:'DM Mono',monospace;font-weight:800;color:var(--accent)">₱{{ sale.total|floatformat:2 }}</td>
+        <td style="text-align:center">
+          <button onclick="deleteHistOrder({{ sale.pk }}, this)"
+                  style="background:none;border:1px solid var(--danger);color:var(--danger);border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit"
+                  onmouseover="this.style.background='#c0503a15'" onmouseout="this.style.background='none'">
+            🗑️ Delete
+          </button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+
+<script>
+async function deleteHistOrder(pk, btn) {
+  if (!confirm('Delete Order #' + pk + '? This cannot be undone.')) return;
+  const csrfToken = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+  btn.disabled = true;
+  btn.textContent = '⏳';
+  try {
+    const resp = await fetch(`/sales/${pk}/delete/`, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrfToken },
+    });
+    if (resp.ok) {
+      const row = document.getElementById('hist-row-' + pk);
+      if (row) { row.style.opacity = '0'; row.style.transition = 'opacity 0.25s'; setTimeout(() => { row.remove(); location.reload(); }, 250); }
+    } else { btn.disabled = false; btn.textContent = '🗑️ Delete'; alert('Could not delete.'); }
+  } catch(e) { btn.disabled = false; btn.textContent = '🗑️ Delete'; alert('Error.'); }
+}
+</script>
+
+{% endblock %}

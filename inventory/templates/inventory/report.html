@@ -1,0 +1,100 @@
+{% extends "inventory/base.html" %}
+{% block title %}Daily Report — CafeTrack{% endblock %}
+{% block content %}
+
+<div class="flex-between" style="margin-bottom:20px">
+  <div>
+    <div style="font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px">End of Day Report</div>
+    <h1 style="font-size:22px;font-weight:800">{{ today|date:"l, F j, Y" }}</h1>
+  </div>
+  <div style="background:#d4843a15;border:1px solid #d4843a33;border-radius:12px;padding:14px 22px;text-align:center">
+    <div style="font-size:11px;color:var(--muted)">Total Revenue</div>
+    <div class="mono fw-800 text-accent" style="font-size:32px">₱{{ total_revenue|floatformat:2 }}</div>
+  </div>
+</div>
+
+<div class="grid-4" style="margin-bottom:20px">
+  <div class="stat-card">
+    <div class="stat-label">🥤 Drinks Sold</div>
+    <div class="stat-value text-accent2">{{ total_drinks }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">💵 Avg Order Value</div>
+    <div class="stat-value text-accent">₱{{ avg_order|floatformat:2 }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">🏆 Best Seller</div>
+    {% if sorted_products %}
+    <div class="stat-value" style="font-size:16px;color:var(--warn)">{{ sorted_products.0.0 }}</div>
+    <div class="stat-sub">{{ sorted_products.0.1.qty }} units</div>
+    {% else %}
+    <div class="stat-value text-muted">—</div>
+    {% endif %}
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">⚠️ Low Stock Items</div>
+    <div class="stat-value {% if low_stock %}text-danger{% else %}text-accent2{% endif %}">{{ low_stock|length }}</div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:20px">
+  <!-- Products Sold -->
+  <div class="card">
+    <div class="card-title">🥤 Drinks Sold</div>
+    <table class="table">
+      <thead><tr><th>Product</th><th>Qty</th><th>Revenue</th></tr></thead>
+      <tbody>
+        {% for name, data in sorted_products %}
+        <tr>
+          <td>{{ data.emoji }} {{ name }}</td>
+          <td class="mono" style="color:{{ data.color }}">{{ data.qty }}</td>
+          <td class="mono text-accent">₱{{ data.rev|floatformat:2 }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" class="text-muted" style="text-align:center;padding:20px">No sales today</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Ingredients Used -->
+  <div class="card">
+    <div class="card-title">🧪 Ingredients Used</div>
+    <table class="table">
+      <thead><tr><th>Ingredient</th><th>Used</th></tr></thead>
+      <tbody>
+        {% for usage in usage_qs %}
+        <tr>
+          <td>{{ usage.ingredient__name }}</td>
+          <td class="mono text-muted">-{{ usage.total|floatformat:1 }}{{ usage.ingredient__unit }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="2" class="text-muted" style="text-align:center;padding:20px">No usage recorded</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Insights -->
+<div class="card">
+  <div class="card-title">📊 Key Insights</div>
+  <div style="display:flex;flex-direction:column;gap:12px;font-size:14px">
+    {% if sorted_products %}
+    <div>🏆 <span class="text-muted">Best Seller:</span> <span class="text-accent fw-800">{{ sorted_products.0.0 }}</span> — {{ sorted_products.0.1.qty }} units, ₱{{ sorted_products.0.1.rev|floatformat:2 }} revenue</div>
+    <div>💤 <span class="text-muted">Least Popular:</span> <span class="text-muted">{{ sorted_products|last|first }}</span> — {{ sorted_products|last|last }}</div>
+    {% endif %}
+    <div>💵 <span class="text-muted">Average Order Value:</span> <span class="text-accent2">₱{{ avg_order|floatformat:2 }}</span></div>
+    {% if low_stock %}
+    <div>⚠️ <span class="text-muted">Low Stock:</span>
+      {% for ing in low_stock %}
+      <span class="badge badge-{{ ing.status }}" style="margin-right:4px">{{ ing.name }}</span>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div>✅ <span class="text-accent2">All inventory levels are healthy</span></div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

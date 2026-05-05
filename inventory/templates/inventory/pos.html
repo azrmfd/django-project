@@ -1,0 +1,431 @@
+{% extends "inventory/base.html" %}
+{% block title %}Point of Sale — CafeTrack{% endblock %}
+{% block content %}
+
+<div style="display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start">
+
+  <!-- LEFT: Product picker -->
+  <div>
+    <div class="card">
+      <div class="card-title">🛒 Select Products</div>
+
+      <!-- Category Tabs -->
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px" id="cat-tabs">
+        <button type="button" class="cat-tab active" data-cat="all">All</button>
+        <button type="button" class="cat-tab" data-cat="drinks">☕ Drinks</button>
+        <button type="button" class="cat-tab" data-cat="pastries">🥐 Pastries</button>
+        <button type="button" class="cat-tab" data-cat="cakes">🍰 Cakes</button>
+        <button type="button" class="cat-tab" data-cat="cookies">🍪 Cookies</button>
+      </div>
+
+      {% regroup products by category as category_list %}
+      {% for cat in category_list %}
+      <div class="cat-section" data-cat="{{ cat.grouper }}" style="margin-bottom:18px">
+        <div style="font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:6px">
+          {% if cat.grouper == 'drinks' %}☕ Drinks
+          {% elif cat.grouper == 'pastries' %}🥐 Pastries
+          {% elif cat.grouper == 'cakes' %}🍰 Cakes
+          {% elif cat.grouper == 'cookies' %}🍪 Cookies
+          {% else %}{{ cat.grouper|capfirst }}{% endif %}
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px">
+          {% for product in cat.list %}
+          <div class="prod-card"
+               data-id="{{ product.pk }}"
+               data-name="{{ product.name }}"
+               data-emoji="{{ product.emoji }}"
+               data-price="{{ product.price }}"
+               onclick="addToCart(this)"
+               style="background:var(--surface2);border:2px solid var(--border);border-radius:10px;padding:13px 15px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:all 0.15s;user-select:none">
+            <span style="font-size:26px">{{ product.emoji }}</span>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ product.name }}</div>
+              <div class="mono" style="font-size:14px;font-weight:800;color:var(--accent)">₱{{ product.price }}</div>
+            </div>
+            <div class="add-badge" style="background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;opacity:0;transition:opacity 0.15s;flex-shrink:0">+</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- RIGHT: Current Order + Order History -->
+  <div style="display:flex;flex-direction:column;gap:14px">
+
+    <!-- Current Order (sticky) -->
+    <div style="position:sticky;top:80px">
+      <div class="card">
+        <div class="card-title">🧾 Current Order</div>
+
+        <div id="cart-empty" style="color:var(--muted);font-size:13px;text-align:center;padding:28px 0">
+          Tap a product to add it
+        </div>
+
+        <div id="cart-items" style="display:flex;flex-direction:column;gap:8px"></div>
+
+        <div id="cart-total-row" style="display:none;margin-top:16px;padding-top:14px;border-top:2px solid var(--border)">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:13px;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase">Total</span>
+            <span class="mono fw-800 text-accent" id="cart-total" style="font-size:24px">₱0.00</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:6px" id="cart-count"></div>
+        </div>
+
+        <div style="margin-top:16px">
+          <button type="button" onclick="submitCart()" id="confirm-btn"
+                  class="btn btn-primary" style="width:100%;font-size:15px;padding:13px;justify-content:center;display:none">
+            ✅ Confirm Sale
+          </button>
+          <button type="button" onclick="clearCart()" id="clear-btn"
+                  class="btn btn-danger" style="width:100%;font-size:12px;padding:8px;justify-content:center;margin-top:8px;display:none">
+            🗑️ Clear Order
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Orders (live-updating) -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div class="card-title" style="margin-bottom:0">🕒 Recent Orders</div>
+        <span id="order-count-badge" style="font-size:11px;color:var(--muted);background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:2px 10px;font-weight:700">
+          {{ recent_orders|length }} orders
+        </span>
+      </div>
+
+      <!-- Select All toolbar -->
+      {% if recent_orders %}
+      <div id="select-toolbar" style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px">
+        <input type="checkbox" id="select-all-chk" onchange="toggleSelectAll(this)" style="width:15px;height:15px;cursor:pointer;accent-color:var(--accent)">
+        <label for="select-all-chk" style="font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;user-select:none">Select All</label>
+        <span id="selected-count" style="font-size:11px;color:var(--accent);font-weight:700;margin-left:2px"></span>
+        <button id="delete-selected-btn" onclick="deleteSelected()" style="display:none;margin-left:auto;background:var(--danger);color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">
+          🗑️ Delete Selected
+        </button>
+      </div>
+      {% endif %}
+
+      <div id="orders-list">
+        {% if not recent_orders %}
+        <div id="orders-empty" style="color:var(--muted);font-size:13px;text-align:center;padding:20px 0">No orders yet — confirm a sale to see it here</div>
+        {% endif %}
+        {% for sale in recent_orders %}
+        <div class="order-row" id="order-{{ sale.pk }}" data-pk="{{ sale.pk }}" style="border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px;background:var(--surface2);transition:background 0.15s">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <div style="display:flex;align-items:center;gap:8px">
+              <input type="checkbox" class="order-chk" data-pk="{{ sale.pk }}" onchange="onCheckChange()" style="width:14px;height:14px;cursor:pointer;accent-color:var(--accent)">
+              <span style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px">ORDER #{{ sale.pk }}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">{{ sale.created_at|time:"H:i" }}</span>
+              <button onclick="deleteOrder({{ sale.pk }}, this)" title="Delete order" style="background:none;border:none;cursor:pointer;color:var(--danger);font-size:14px;padding:2px 5px;border-radius:4px;line-height:1" onmouseover="this.style.background='#c0503a18'" onmouseout="this.style.background='none'">🗑️</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">
+            {% for item in sale.items.all %}
+            <span style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:11px">
+              {{ item.product.emoji }} <strong>{{ item.quantity }}x</strong> {{ item.product.name }}
+            </span>
+            {% endfor %}
+          </div>
+          <div style="text-align:right;font-family:'DM Mono',monospace;font-weight:800;font-size:15px;color:var(--accent)">₱{{ sale.total|floatformat:2 }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div><!-- end right column -->
+</div>
+
+<style>
+.prod-card:hover { border-color: var(--accent) !important; }
+.prod-card:hover .add-badge { opacity: 1 !important; }
+.prod-card.in-cart { border-color: var(--accent) !important; background: #b5702a10 !important; }
+.cat-tab {
+  padding: 7px 16px; border-radius: 20px; font-size: 12px; font-weight: 700;
+  cursor: pointer; border: 1.5px solid var(--border); background: var(--surface2);
+  color: var(--muted); font-family: inherit; transition: all 0.15s;
+}
+.cat-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.cat-tab:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+.cat-section.hidden { display: none; }
+.cart-row {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface2); border-radius: 9px; padding: 10px 12px;
+}
+.qty-btn {
+  width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--border);
+  background: var(--surface); color: var(--text); font-size: 15px; font-weight: 700;
+  cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center;
+  transition: all 0.1s; flex-shrink: 0;
+}
+.qty-btn:hover { border-color: var(--accent); color: var(--accent); }
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.order-row-new { animation: slideIn 0.3s ease; }
+</style>
+
+<script>
+let cart = {};
+let orderCount = {{ recent_orders|length }};
+
+function addToCart(el) {
+  const id = el.dataset.id;
+  if (cart[id]) {
+    cart[id].quantity++;
+  } else {
+    cart[id] = {
+      name: el.dataset.name,
+      emoji: el.dataset.emoji,
+      price: parseFloat(el.dataset.price),
+      quantity: 1,
+    };
+  }
+  el.classList.add('in-cart');
+  renderCart();
+}
+
+function changeQty(id, delta) {
+  if (!cart[id]) return;
+  cart[id].quantity += delta;
+  if (cart[id].quantity <= 0) {
+    delete cart[id];
+    document.querySelectorAll('.prod-card').forEach(c => {
+      if (c.dataset.id == id) c.classList.remove('in-cart');
+    });
+  }
+  renderCart();
+}
+
+function clearCart() {
+  cart = {};
+  document.querySelectorAll('.prod-card').forEach(c => c.classList.remove('in-cart'));
+  renderCart();
+}
+
+function renderCart() {
+  const items = Object.entries(cart);
+  const cartItemsEl = document.getElementById('cart-items');
+  const emptyEl = document.getElementById('cart-empty');
+  const totalRowEl = document.getElementById('cart-total-row');
+  const confirmBtn = document.getElementById('confirm-btn');
+  const clearBtn = document.getElementById('clear-btn');
+
+  if (items.length === 0) {
+    cartItemsEl.innerHTML = '';
+    emptyEl.style.display = 'block';
+    totalRowEl.style.display = 'none';
+    confirmBtn.style.display = 'none';
+    clearBtn.style.display = 'none';
+    return;
+  }
+
+  emptyEl.style.display = 'none';
+  totalRowEl.style.display = 'block';
+  confirmBtn.style.display = 'flex';
+  clearBtn.style.display = 'flex';
+
+  let total = 0;
+  let totalQty = 0;
+  let html = '';
+
+  items.forEach(([id, item]) => {
+    const sub = item.price * item.quantity;
+    total += sub;
+    totalQty += item.quantity;
+    html += `
+    <div class="cart-row">
+      <span style="font-size:20px">${item.emoji}</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${item.name}</div>
+        <div style="font-size:11px;color:var(--muted)">₱${item.price.toFixed(2)} each</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+        <button class="qty-btn" onclick="changeQty('${id}', -1)">−</button>
+        <span class="mono fw-800" style="min-width:20px;text-align:center;color:var(--text)">${item.quantity}</span>
+        <button class="qty-btn" onclick="changeQty('${id}', 1)">+</button>
+      </div>
+      <div class="mono fw-800 text-accent" style="min-width:62px;text-align:right;font-size:13px">₱${sub.toFixed(2)}</div>
+    </div>`;
+  });
+
+  cartItemsEl.innerHTML = html;
+  document.getElementById('cart-total').textContent = `₱${total.toFixed(2)}`;
+  document.getElementById('cart-count').textContent = `${totalQty} item${totalQty !== 1 ? 's' : ''} · ${items.length} product${items.length !== 1 ? 's' : ''}`;
+}
+
+async function submitCart() {
+  const items = Object.entries(cart);
+  if (items.length === 0) return;
+
+  const btn = document.getElementById('confirm-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Processing…';
+
+  const cartData = items.map(([id, item]) => ({ product_id: parseInt(id), quantity: item.quantity }));
+  const csrfToken = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+
+  try {
+    const resp = await fetch(window.location.pathname, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': csrfToken },
+      body: 'cart_data=' + encodeURIComponent(JSON.stringify(cartData)),
+    });
+
+    if (resp.ok || resp.redirected) {
+      // Build the new order card from the cart data
+      const now = new Date();
+      const time = now.toTimeString().slice(0, 5);
+      let total = items.reduce((s, [, item]) => s + item.price * item.quantity, 0);
+
+      const itemBadges = items.map(([, item]) =>
+        `<span style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:11px">
+          ${item.emoji} <strong>${item.quantity}x</strong> ${item.name}
+        </span>`
+      ).join('');
+
+      // Remove empty-state message if present
+      const emptyMsg = document.getElementById('orders-empty');
+      if (emptyMsg) emptyMsg.remove();
+
+      // Get next order ID from server response URL or just show "New"
+      orderCount++;
+      const orderDiv = document.createElement('div');
+      orderDiv.className = 'order-row order-row-new';
+      orderDiv.style.cssText = 'border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px;background:var(--surface2)';
+      orderDiv.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <input type="checkbox" class="order-chk" onchange="onCheckChange()" style="width:14px;height:14px;cursor:pointer;accent-color:var(--accent)">
+            <span style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px">ORDER (just now)</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">${time}</span>
+            <button onclick="this.closest('.order-row').remove(); updateOrderCount(-1);" title="Delete order" style="background:none;border:none;cursor:pointer;color:var(--danger);font-size:14px;padding:2px 5px;border-radius:4px;line-height:1" onmouseover="this.style.background='#c0503a18'" onmouseout="this.style.background='none'">🗑️</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">${itemBadges}</div>
+        <div style="text-align:right;font-family:'DM Mono',monospace;font-weight:800;font-size:15px;color:var(--accent)">₱${total.toFixed(2)}</div>
+      `;
+
+      const list = document.getElementById('orders-list');
+      list.insertBefore(orderDiv, list.firstChild);
+
+      // Update badge count
+      const badge = document.getElementById('order-count-badge');
+      if (badge) badge.textContent = orderCount + ' order' + (orderCount !== 1 ? 's' : '');
+
+      // Show flash success
+      btn.textContent = '✅ Sale Confirmed!';
+      btn.style.background = 'var(--green)';
+      clearCart();
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.textContent = '✅ Confirm Sale';
+        btn.style.background = '';
+      }, 2000);
+    } else {
+      throw new Error('Server error');
+    }
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = '✅ Confirm Sale';
+    alert('Failed to submit order. Please try again.');
+  }
+}
+
+// Category tabs
+function updateOrderCount(delta) {
+  orderCount += delta;
+  const badge = document.getElementById('order-count-badge');
+  if (badge) badge.textContent = orderCount + ' order' + (orderCount !== 1 ? 's' : '');
+  if (orderCount <= 0) {
+    const list = document.getElementById('orders-list');
+    if (!list.querySelector('.order-row')) {
+      list.innerHTML = '<div id="orders-empty" style="color:var(--muted);font-size:13px;text-align:center;padding:20px 0">No orders yet — confirm a sale to see it here</div>';
+    }
+  }
+}
+
+async function deleteOrder(pk, btn) {
+  if (!confirm('Delete this order?')) return;
+  const csrfToken = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+  try {
+    const resp = await fetch(`/sales/${pk}/delete/`, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrfToken },
+    });
+    if (resp.ok) {
+      const row = document.getElementById('order-' + pk);
+      if (row) { row.style.opacity = '0'; row.style.transition = 'opacity 0.2s'; setTimeout(() => row.remove(), 200); }
+      updateOrderCount(-1);
+    }
+  } catch(e) { alert('Could not delete order.'); }
+}
+
+document.querySelectorAll('#cat-tabs .cat-tab').forEach(tab => {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('#cat-tabs .cat-tab').forEach(t => t.classList.remove('active'));
+    this.classList.add('active');
+    const cat = this.dataset.cat;
+    document.querySelectorAll('.cat-section').forEach(s => {
+      s.classList.toggle('hidden', cat !== 'all' && s.dataset.cat !== cat);
+    });
+  });
+});
+
+function toggleSelectAll(masterChk) {
+  document.querySelectorAll('.order-chk').forEach(chk => {
+    chk.checked = masterChk.checked;
+    const row = chk.closest('.order-row');
+    if (row) row.style.background = masterChk.checked ? '#b5702a15' : 'var(--surface2)';
+  });
+  onCheckChange();
+}
+
+function onCheckChange() {
+  const all = document.querySelectorAll('.order-chk');
+  const checked = document.querySelectorAll('.order-chk:checked');
+  const masterChk = document.getElementById('select-all-chk');
+  const deleteBtn = document.getElementById('delete-selected-btn');
+  const countEl = document.getElementById('selected-count');
+  if (masterChk) {
+    masterChk.indeterminate = checked.length > 0 && checked.length < all.length;
+    masterChk.checked = checked.length === all.length && all.length > 0;
+  }
+  if (countEl) countEl.textContent = checked.length > 0 ? `(${checked.length} selected)` : '';
+  if (deleteBtn) deleteBtn.style.display = checked.length > 0 ? 'block' : 'none';
+  document.querySelectorAll('.order-chk').forEach(chk => {
+    const row = chk.closest('.order-row');
+    if (row) row.style.background = chk.checked ? '#b5702a15' : 'var(--surface2)';
+  });
+}
+
+async function deleteSelected() {
+  const checked = [...document.querySelectorAll('.order-chk:checked')];
+  if (checked.length === 0) return;
+  if (!confirm(`Delete ${checked.length} selected order${checked.length > 1 ? 's' : ''}?`)) return;
+  const csrfToken = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+  const btn = document.getElementById('delete-selected-btn');
+  btn.disabled = true; btn.textContent = '⏳ Deleting…';
+  const withPk = checked.filter(c => c.dataset.pk);
+  const withoutPk = checked.filter(c => !c.dataset.pk);
+  let deleted = 0;
+  for (const chk of withPk) {
+    try {
+      const resp = await fetch(`/sales/${chk.dataset.pk}/delete/`, { method:'POST', headers:{'X-CSRFToken':csrfToken} });
+      if (resp.ok) { const row = document.getElementById('order-'+chk.dataset.pk); if (row) row.remove(); deleted++; }
+    } catch(e) {}
+  }
+  withoutPk.forEach(chk => { const row = chk.closest('.order-row'); if (row) { row.remove(); deleted++; } });
+  updateOrderCount(-deleted);
+  btn.disabled = false; btn.textContent = '🗑️ Delete Selected';
+  onCheckChange();
+}
+</script>
+
+{% endblock %}

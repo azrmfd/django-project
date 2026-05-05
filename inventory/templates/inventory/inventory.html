@@ -1,0 +1,124 @@
+{% extends "inventory/base.html" %}
+{% block title %}Inventory — CafeTrack{% endblock %}
+{% block content %}
+
+<div class="flex-between" style="margin-bottom:20px">
+  <div>
+    <h1 style="font-size:22px;font-weight:800;color:var(--text)">Ingredient Inventory</h1>
+    <div class="text-muted" style="font-size:13px;margin-top:4px">Live stock levels with auto-deduction on sale</div>
+  </div>
+</div>
+
+<!-- Category Filter Tabs -->
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px" id="inv-tabs">
+  <button type="button" class="cat-tab active" data-cat="all">All</button>
+  <button type="button" class="cat-tab" data-cat="dairy">🥛 Dairy</button>
+  <button type="button" class="cat-tab" data-cat="coffee">☕ Coffee</button>
+  <button type="button" class="cat-tab" data-cat="syrups">🍯 Syrups</button>
+  <button type="button" class="cat-tab" data-cat="powders">🌿 Powders</button>
+  <button type="button" class="cat-tab" data-cat="fruits">🍓 Fruits</button>
+  <button type="button" class="cat-tab" data-cat="other">📦 Other</button>
+</div>
+
+{% regroup ingredients by category as category_list %}
+{% for cat in category_list %}
+<div class="cat-section" data-cat="{{ cat.grouper }}" style="margin-bottom:20px">
+  <div style="font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px">
+    {% if cat.grouper == 'dairy' %}🥛 Dairy
+    {% elif cat.grouper == 'coffee' %}☕ Coffee & Espresso
+    {% elif cat.grouper == 'syrups' %}🍯 Syrups & Sweeteners
+    {% elif cat.grouper == 'powders' %}🌿 Powders & Dry Goods
+    {% elif cat.grouper == 'fruits' %}🍓 Fruits & Purees
+    {% else %}📦 Other
+    {% endif %}
+  </div>
+  <div class="card" style="padding:0;overflow:hidden">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Ingredient</th>
+          <th>Current Stock</th>
+          <th>Reorder Point</th>
+          <th>Days Left (est.)</th>
+          <th>Status</th>
+          <th>Restock Qty</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ing in cat.list %}
+        <tr>
+          <td style="font-weight:600">{{ ing.name }}</td>
+          <td>
+            <span class="mono fw-800 {% if ing.status == 'ok' %}text-accent2{% elif ing.status == 'low' %}text-warn{% else %}text-danger{% endif %}">
+              {{ ing.stock|floatformat:0 }}{{ ing.unit }}
+            </span>
+          </td>
+          <td class="text-muted mono">{{ ing.reorder_point|floatformat:0 }}{{ ing.unit }}</td>
+          <td>
+            {% with days=ing.days_until_empty %}
+            {% if days == None %}
+            <span class="text-muted">—</span>
+            {% elif days <= 1 %}
+            <span class="text-danger mono fw-800">{{ days }}d ⚠️</span>
+            {% elif days <= 3 %}
+            <span class="text-warn mono">{{ days }}d</span>
+            {% else %}
+            <span class="text-muted mono">{{ days }}d</span>
+            {% endif %}
+            {% endwith %}
+          </td>
+          <td>
+            {% if ing.status == 'ok' %}
+            <span class="badge badge-ok">OK</span>
+            {% elif ing.status == 'low' %}
+            <span class="badge badge-low">Low</span>
+            {% else %}
+            <span class="badge badge-critical">Critical</span>
+            {% endif %}
+          </td>
+          <td class="text-muted">
+            {% if ing.status != 'ok' %}
+            <span class="text-warn">+{{ ing.reorder_qty|floatformat:0 }}{{ ing.unit }}</span>
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            <a href="{% url 'restock' ing.pk %}" class="btn btn-outline" style="font-size:11px;padding:6px 12px">Restock</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endfor %}
+
+<style>
+.cat-tab {
+  padding: 7px 16px; border-radius: 20px; font-size: 12px; font-weight: 700;
+  cursor: pointer; border: 1.5px solid var(--border); background: var(--surface2);
+  color: var(--muted); font-family: inherit; transition: all 0.15s;
+}
+.cat-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.cat-tab:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+.cat-section.hidden { display: none; }
+</style>
+
+<script>
+document.querySelectorAll('#inv-tabs .cat-tab').forEach(tab => {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('#inv-tabs .cat-tab').forEach(t => t.classList.remove('active'));
+    this.classList.add('active');
+    const cat = this.dataset.cat;
+    document.querySelectorAll('.cat-section').forEach(section => {
+      if (cat === 'all' || section.dataset.cat === cat) {
+        section.classList.remove('hidden');
+      } else {
+        section.classList.add('hidden');
+      }
+    });
+  });
+});
+</script>
+
+{% endblock %}

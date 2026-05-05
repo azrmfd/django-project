@@ -1,0 +1,69 @@
+{% extends "inventory/base.html" %}
+{% block title %}Sale #{{ sale.pk }} — CafeTrack{% endblock %}
+{% block content %}
+
+<div class="flex-between" style="margin-bottom:24px">
+  <div>
+    <a href="{% url 'pos' %}" style="font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;margin-bottom:8px">← Back to POS</a>
+    <h1 style="font-size:22px;font-weight:800">Sale #{{ sale.pk }}</h1>
+    <div class="text-muted" style="font-size:13px;margin-top:4px">{{ sale.created_at|date:"F j, Y" }} at {{ sale.created_at|time:"H:i" }}</div>
+  </div>
+  <div class="stat-card" style="text-align:right;min-width:160px">
+    <div class="stat-label">Total</div>
+    <div class="stat-value text-accent">₱{{ sale.total|floatformat:2 }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">🛒 Items Sold</div>
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Product</th>
+        <th>Unit Price</th>
+        <th>Quantity</th>
+        <th>Subtotal</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in sale.items.all %}
+      <tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="font-size:20px">{{ item.product.emoji }}</span>
+            <span style="font-weight:700">{{ item.product.name }}</span>
+          </div>
+        </td>
+        <td class="mono text-accent">₱{{ item.unit_price }}</td>
+        <td class="mono">{{ item.quantity }}</td>
+        <td class="mono fw-800 text-accent">₱{{ item.subtotal|floatformat:2 }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="3" style="text-align:right;font-weight:700;padding:14px 12px;font-size:14px">TOTAL</td>
+        <td class="mono fw-800 text-accent" style="font-size:18px;padding:14px 12px">₱{{ sale.total|floatformat:2 }}</td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+
+{% if sale.ingredient_usages.all %}
+<div class="card" style="margin-top:16px">
+  <div class="card-title">🧪 Ingredients Used</div>
+  <table class="table">
+    <thead><tr><th>Ingredient</th><th>Quantity Used</th></tr></thead>
+    <tbody>
+      {% for usage in sale.ingredient_usages.all %}
+      <tr>
+        <td>{{ usage.ingredient.name }}</td>
+        <td class="mono text-muted">{{ usage.quantity_used }}{{ usage.ingredient.unit }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% endblock %}

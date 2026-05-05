@@ -1,0 +1,133 @@
+{% extends "inventory/base.html" %}
+{% block title %}Products — CafeTrack{% endblock %}
+{% block content %}
+
+<div class="flex-between" style="margin-bottom:20px">
+  <div>
+    <h1 style="font-size:22px;font-weight:800;color:var(--text)">All Products</h1>
+    <div class="text-muted" style="font-size:13px;margin-top:4px">Manage your menu items</div>
+  </div>
+  <button class="btn btn-primary" onclick="document.getElementById('add-modal').style.display='flex'">+ Add Product</button>
+</div>
+
+<!-- Category Filter Tabs -->
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px" id="prod-tabs">
+  <button type="button" class="cat-tab active" data-cat="all">All</button>
+  <button type="button" class="cat-tab" data-cat="drinks">☕ Drinks</button>
+  <button type="button" class="cat-tab" data-cat="pastries">🥐 Pastries</button>
+  <button type="button" class="cat-tab" data-cat="cakes">🍰 Cakes</button>
+  <button type="button" class="cat-tab" data-cat="cookies">🍪 Cookies</button>
+</div>
+
+{% regroup products by category as category_list %}
+{% for cat in category_list %}
+<div class="prod-section" data-cat="{{ cat.grouper }}" style="margin-bottom:28px">
+  <div style="font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:8px">
+    {% if cat.grouper == 'drinks' %}☕ Drinks
+    {% elif cat.grouper == 'pastries' %}🥐 Pastries
+    {% elif cat.grouper == 'cakes' %}🍰 Cakes
+    {% elif cat.grouper == 'cookies' %}🍪 Cookies
+    {% else %}{{ cat.grouper|capfirst }}{% endif %}
+    <span style="color:var(--accent);font-weight:700;margin-left:8px">{{ cat.list|length }} items</span>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden">
+    <table class="table">
+      <thead>
+        <tr><th>Product</th><th>Category</th><th>Price</th><th>Sold Today</th><th>Revenue Today</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        {% for product in cat.list %}
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px">
+              <span style="font-size:22px">{{ product.emoji }}</span>
+              <span style="font-weight:700;color:var(--text)">{{ product.name }}</span>
+            </div>
+          </td>
+          <td><span class="badge" style="background:var(--accent)18;color:var(--accent);border:1px solid var(--accent)44">{{ product.get_category_display }}</span></td>
+          <td class="mono fw-800 text-accent">₱{{ product.price }}</td>
+          <td class="mono text-accent">{{ product.total_sold_today }}</td>
+          <td class="mono text-accent">₱{{ product.total_revenue_today|floatformat:2 }}</td>
+          <td>
+            <form method="post" onsubmit="return confirm('Remove {{ product.name }} from menu?')">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="delete">
+              <input type="hidden" name="pk" value="{{ product.pk }}">
+              <button type="submit" class="btn btn-danger" style="font-size:11px;padding:6px 12px">🗑️ Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endfor %}
+
+<!-- Add Product Modal -->
+<div id="add-modal" style="display:none;position:fixed;inset:0;background:#00000050;z-index:200;align-items:center;justify-content:center">
+  <div class="card" style="width:100%;max-width:460px;max-height:90vh;overflow-y:auto;position:relative">
+    <button onclick="document.getElementById('add-modal').style.display='none'" style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:20px;cursor:pointer;color:var(--muted)">✕</button>
+    <div class="card-title">➕ Add New Product</div>
+    <form method="post" style="display:flex;flex-direction:column;gap:14px">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add">
+      <div class="form-group">
+        <label class="form-label">Product Name *</label>
+        <input type="text" name="name" class="form-input" placeholder="e.g. Caramel Latte" required>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-group">
+          <label class="form-label">Price (₱) *</label>
+          <input type="number" name="price" class="form-input" placeholder="0.00" step="0.01" min="0" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Emoji</label>
+          <input type="text" name="emoji" class="form-input" placeholder="☕" maxlength="4">
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select name="category" class="form-input">
+            <option value="drinks">☕ Drinks</option>
+            <option value="pastries">🥐 Pastries</option>
+            <option value="cakes">🍰 Cakes</option>
+            <option value="cookies">🍪 Cookies</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Color</label>
+          <input type="color" name="color" class="form-input" value="#b5702a" style="padding:4px;height:44px;cursor:pointer">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="align-self:flex-end;padding:11px 28px">✅ Add Product</button>
+    </form>
+  </div>
+</div>
+
+<style>
+.cat-tab { padding:7px 16px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;border:1.5px solid var(--border);background:var(--surface2);color:var(--muted);font-family:inherit;transition:all 0.15s; }
+.cat-tab.active { background:var(--accent);color:#fff;border-color:var(--accent); }
+.cat-tab:hover:not(.active) { border-color:var(--accent);color:var(--accent); }
+.prod-section.hidden { display:none; }
+</style>
+
+<script>
+document.querySelectorAll('#prod-tabs .cat-tab').forEach(tab => {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('#prod-tabs .cat-tab').forEach(t => t.classList.remove('active'));
+    this.classList.add('active');
+    const cat = this.dataset.cat;
+    document.querySelectorAll('.prod-section').forEach(s => {
+      s.classList.toggle('hidden', cat !== 'all' && s.dataset.cat !== cat);
+    });
+  });
+});
+// Close modal on backdrop click
+document.getElementById('add-modal').addEventListener('click', function(e) {
+  if (e.target === this) this.style.display = 'none';
+});
+</script>
+
+{% endblock %}

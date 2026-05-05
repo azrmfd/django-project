@@ -1,0 +1,268 @@
+{% extends "inventory/base.html" %}
+{% block title %}How to Use — CafeTrack{% endblock %}
+{% block content %}
+
+<div style="max-width:860px;margin:0 auto">
+
+  <!-- Hero -->
+  <div style="text-align:center;padding:40px 0 32px">
+    <div style="font-size:48px;margin-bottom:12px">☕</div>
+    <h1 style="font-family:'Lora',serif;font-size:28px;font-weight:700;color:var(--accent-light);margin-bottom:8px">CafeTrack — How It Works</h1>
+    <p style="color:var(--muted);font-size:14px;max-width:500px;margin:0 auto;line-height:1.6">
+      A complete guide to running your cafe — from taking orders to tracking inventory.
+      Everything you need, all in one system.
+    </p>
+  </div>
+
+  <!-- Quick Nav -->
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:32px">
+    {% for anchor, emoji, label in sections %}
+    <a href="#{{ anchor }}" style="display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 16px;transition:all 0.15s;text-decoration:none">
+      <span style="font-size:22px">{{ emoji }}</span>
+      <span style="font-size:13px;font-weight:700;color:var(--text)">{{ label }}</span>
+    </a>
+    {% endfor %}
+  </div>
+
+  <!-- Section: POS -->
+  <div id="pos" class="tut-section">
+    <div class="tut-header">
+      <span class="tut-emoji">🛒</span>
+      <div>
+        <div class="tut-title">Point of Sale</div>
+        <div class="tut-sub">Take customer orders and record sales instantly</div>
+      </div>
+    </div>
+    <div class="tut-body">
+      <div class="tut-purpose">
+        <strong>What it's for:</strong> This is your main cashier screen. Every time a customer orders something, you process it here. It tracks what was sold, deducts inventory automatically, and logs each sale with a timestamp.
+      </div>
+      <div class="tut-steps-label">How to use it:</div>
+      <div class="tut-steps">
+        <div class="tut-step"><div class="step-num">1</div><div><strong>Browse products</strong> — All your menu items are shown as cards. Use the category tabs (Drinks, Pastries, Cakes, Cookies) to filter.</div></div>
+        <div class="tut-step"><div class="step-num">2</div><div><strong>Tap a product</strong> to add it to the current order. Tap it again to add more, or use the + / − buttons in the order panel.</div></div>
+        <div class="tut-step"><div class="step-num">3</div><div><strong>Review the order</strong> on the right side. You'll see each item, the quantity, and the running total.</div></div>
+        <div class="tut-step"><div class="step-num">4</div><div><strong>Tap "Confirm Sale"</strong> to record the transaction. The order immediately appears in Recent Orders below — no page refresh needed.</div></div>
+        <div class="tut-step"><div class="step-num">5</div><div><strong>Recent Orders</strong> shows every past transaction in order, newest first. Each card shows the order number, time, items, and total.</div></div>
+      </div>
+      <div class="tut-tip">💡 Tip: If you made a mistake, use "Clear Order" before confirming. Once confirmed, a sale is recorded in the system.</div>
+    </div>
+  </div>
+
+  <!-- Section: Products -->
+  <div id="products" class="tut-section">
+    <div class="tut-header">
+      <span class="tut-emoji">🏷️</span>
+      <div>
+        <div class="tut-title">Products</div>
+        <div class="tut-sub">Manage your menu — add, remove, and configure items</div>
+      </div>
+    </div>
+    <div class="tut-body">
+      <div class="tut-purpose">
+        <strong>What it's for:</strong> This is your menu manager. Every item available in the Point of Sale comes from here. You control the name, price, category, emoji icon, and color for each product.
+      </div>
+      <div class="tut-steps-label">How to use it:</div>
+      <div class="tut-steps">
+        <div class="tut-step"><div class="step-num">1</div><div><strong>View the menu</strong> — All active products are listed with their price, category, and emoji. Inactive (deleted) products are hidden.</div></div>
+        <div class="tut-step"><div class="step-num">2</div><div><strong>Add a product</strong> — Fill in the name, price, emoji (e.g. ☕), category, and accent color. Click "Add Product" to save it to the menu immediately.</div></div>
+        <div class="tut-step"><div class="step-num">3</div><div><strong>Remove a product</strong> — Click the delete button on any product. It won't be shown in POS anymore, but past sales data is kept.</div></div>
+      </div>
+      <div class="tut-tip">💡 Tip: Emojis make products easy to spot in the POS. Pick something recognizable — ☕ for espresso, 🍰 for cake, 🥐 for croissant.</div>
+    </div>
+  </div>
+
+  <!-- Section: Inventory -->
+  <div id="inventory" class="tut-section">
+    <div class="tut-header">
+      <span class="tut-emoji">📦</span>
+      <div>
+        <div class="tut-title">Inventory</div>
+        <div class="tut-sub">Track your raw ingredients and get low-stock alerts</div>
+      </div>
+    </div>
+    <div class="tut-body">
+      <div class="tut-purpose">
+        <strong>What it's for:</strong> Inventory tracks all the raw ingredients your cafe uses — coffee beans, milk, flour, sugar, etc. The system monitors stock levels and alerts you when something is running low or critically low, before you run out mid-service.
+      </div>
+      <div class="tut-steps-label">How to use it:</div>
+      <div class="tut-steps">
+        <div class="tut-step"><div class="step-num">1</div><div><strong>View stock levels</strong> — Each ingredient shows its current stock, unit (g, ml, etc.), reorder point, and status badge (OK / Low / Critical).</div></div>
+        <div class="tut-step"><div class="step-num">2</div><div><strong>Status colors:</strong> 🟢 OK means you're fine, 🟡 Low means you're near the reorder point, 🔴 Critical means you're very close to empty.</div></div>
+        <div class="tut-step"><div class="step-num">3</div><div><strong>Restock an ingredient</strong> — Click "Restock" next to any ingredient, enter how much you're adding (e.g. 500g), and confirm. The stock updates immediately.</div></div>
+        <div class="tut-step"><div class="step-num">4</div><div><strong>Automatic deduction</strong> — Every time you confirm a sale in POS, the system automatically deducts the required ingredient quantities based on that product's recipe.</div></div>
+      </div>
+      <div class="tut-tip">💡 Tip: Set accurate reorder points when you set up ingredients. This tells the system when to flag an item as "Low" so you have enough time to reorder.</div>
+    </div>
+  </div>
+
+  <!-- Section: Recipes -->
+  <div id="recipes" class="tut-section">
+    <div class="tut-header">
+      <span class="tut-emoji">📋</span>
+      <div>
+        <div class="tut-title">Recipes</div>
+        <div class="tut-sub">Link products to ingredients so inventory deducts automatically</div>
+      </div>
+    </div>
+    <div class="tut-body">
+      <div class="tut-purpose">
+        <strong>What it's for:</strong> Recipes are the connection between your products and your inventory. When you define a recipe, you're telling the system: "Every time a Latte is sold, use 18g of espresso and 200ml of milk." This makes inventory tracking automatic — no manual counting needed.
+      </div>
+      <div class="tut-steps-label">How to use it:</div>
+      <div class="tut-steps">
+        <div class="tut-step"><div class="step-num">1</div><div><strong>Find your product</strong> — All active menu items are listed. Expand a product to see its current recipe ingredients.</div></div>
+        <div class="tut-step"><div class="step-num">2</div><div><strong>Add an ingredient</strong> — Choose an ingredient from the dropdown, enter the quantity (in that ingredient's unit), and click "Add." Repeat for each ingredient the product uses.</div></div>
+        <div class="tut-step"><div class="step-num">3</div><div><strong>Remove an ingredient</strong> — Click the × next to any ingredient to remove it from the recipe.</div></div>
+        <div class="tut-step"><div class="step-num">4</div><div><strong>Verify the recipe</strong> — Check that quantities match your actual portion sizes. If a latte uses 18g of coffee but the recipe says 100g, your inventory numbers will be wrong.</div></div>
+      </div>
+      <div class="tut-tip">💡 Tip: Set up recipes before you start selling. Without recipes, inventory won't deduct automatically when you make sales.</div>
+    </div>
+  </div>
+
+  <!-- Section: Report -->
+  <div id="report" class="tut-section">
+    <div class="tut-header">
+      <span class="tut-emoji">📄</span>
+      <div>
+        <div class="tut-title">Report</div>
+        <div class="tut-sub">See today's sales performance and ingredient usage</div>
+      </div>
+    </div>
+    <div class="tut-body">
+      <div class="tut-purpose">
+        <strong>What it's for:</strong> The Report page gives you a daily snapshot of how your cafe is performing — total revenue, drinks sold, best-selling items, and which ingredients were used the most. Use this at the end of each shift or day to review performance.
+      </div>
+      <div class="tut-steps-label">What you'll see:</div>
+      <div class="tut-steps">
+        <div class="tut-step"><div class="step-num">1</div><div><strong>Revenue & volume totals</strong> — Today's total income, total items sold, and average order value at a glance.</div></div>
+        <div class="tut-step"><div class="step-num">2</div><div><strong>Product breakdown</strong> — Each product is ranked by how many were sold today, with its revenue contribution shown as a bar.</div></div>
+        <div class="tut-step"><div class="step-num">3</div><div><strong>Ingredient usage</strong> — See how much of each ingredient was consumed today, ranked from most to least used.</div></div>
+        <div class="tut-step"><div class="step-num">4</div><div><strong>Low stock alerts</strong> — If any ingredient is low or critical, it's flagged here too so you can restock before the next day.</div></div>
+      </div>
+      <div class="tut-tip">💡 Tip: Reports reset each day. If you want to keep a record, take a screenshot or screenshot at end of day before it refreshes.</div>
+    </div>
+  </div>
+
+  <!-- Section: Admin -->
+  <div id="admin" class="tut-section">
+    <div class="tut-header">
+      <span class="tut-emoji">⚙️</span>
+      <div>
+        <div class="tut-title">Admin Panel</div>
+        <div class="tut-sub">System settings, user management, and raw data access</div>
+      </div>
+    </div>
+    <div class="tut-body">
+      <div class="tut-purpose">
+        <strong>What it's for:</strong> The Admin panel is the back-end control room. It's for the system owner or manager — not everyday cashier use. From here you can manage user accounts, view raw database records, and make bulk edits.
+      </div>
+      <div class="tut-steps-label">What you can do:</div>
+      <div class="tut-steps">
+        <div class="tut-step"><div class="step-num">1</div><div><strong>Manage users</strong> — Create new staff accounts, set passwords, grant or revoke admin access.</div></div>
+        <div class="tut-step"><div class="step-num">2</div><div><strong>View all data</strong> — Browse every product, ingredient, sale, and recipe entry directly. Useful for auditing or correcting records.</div></div>
+        <div class="tut-step"><div class="step-num">3</div><div><strong>Bulk delete or edit</strong> — Select multiple records and delete or update them at once.</div></div>
+      </div>
+      <div class="tut-tip">💡 Tip: Keep admin access limited to the owner or manager. Cashiers only need access to the POS screen.</div>
+    </div>
+  </div>
+
+  <div style="text-align:center;padding:32px 0 16px;color:var(--muted);font-size:12px;border-top:1px solid var(--border);margin-top:12px">
+    CafeTrack — Built for small cafes. Questions? Ask your system administrator.
+  </div>
+
+</div>
+
+<style>
+.tut-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 20px #00000020;
+}
+.tut-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  background: linear-gradient(135deg, var(--surface2), var(--surface));
+  border-bottom: 1px solid var(--border);
+}
+.tut-emoji {
+  font-size: 32px;
+  flex-shrink: 0;
+}
+.tut-title {
+  font-family: 'Lora', serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent-light);
+}
+.tut-sub {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.tut-body {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tut-purpose {
+  background: #b5702a0d;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  padding: 12px 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.tut-steps-label {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
+}
+.tut-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tut-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.step-num {
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.tut-tip {
+  background: #4a7a3a12;
+  border: 1px solid #4a7a3a30;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--green);
+  line-height: 1.5;
+}
+</style>
+
+{% endblock %}

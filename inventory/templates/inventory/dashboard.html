@@ -1,0 +1,140 @@
+{% extends "inventory/base.html" %}
+{% block title %}Dashboard — CafeTrack{% endblock %}
+{% block content %}
+
+<div class="grid-4 mt-14" style="margin-bottom:20px">
+  <div class="stat-card">
+    <div class="stat-label">💰 Revenue Today</div>
+    <div class="stat-value text-accent">₱{{ total_revenue|floatformat:2 }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">🥤 Items Sold</div>
+    <div class="stat-value text-accent">{{ total_drinks }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">🏆 Best Seller</div>
+    {% if product_data %}
+    <div class="stat-value" style="font-size:20px;color:var(--accent)">{{ product_data.0.obj.emoji }} {{ product_data.0.obj.name }}</div>
+    <div class="stat-sub">{{ product_data.0.sold }} sold today</div>
+    {% else %}
+    <div class="stat-value text-muted">—</div>
+    {% endif %}
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">⚠️ Low Stock Alerts</div>
+    <div class="stat-value {% if low_stock %}text-danger{% else %}text-accent{% endif %}">{{ low_stock|length }}</div>
+    {% if low_stock %}<div class="stat-sub text-danger">Needs attention</div>{% endif %}
+  </div>
+</div>
+
+<div class="grid-60-40" style="margin-bottom:20px">
+  <!-- Peak Hours Chart -->
+  <div class="card">
+    <div class="card-title">📈 Peak Sales Hours</div>
+    <div class="bar-chart" style="height:140px; padding: 0 8px">
+      {% for hour, count in hour_counts.items %}
+      <div class="bar-wrap">
+        <div class="bar-val">{{ count }}</div>
+        <div class="bar" style="height:{{ count|default:0 }}px; min-height:4px; background: {% if count >= 8 %}var(--accent){% else %}#b5702a44{% endif %}"></div>
+        <div class="bar-label">{{ hour }}</div>
+      </div>
+      {% empty %}
+      <div style="color:var(--muted);font-size:13px;margin:auto">No sales yet today</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Product mix -->
+  <div class="card">
+    <div class="card-title">🍩 Product Mix</div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">
+      {% for item in product_data %}
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:16px">{{ item.obj.emoji }}</span>
+        <span style="flex:1;font-size:12px;color:var(--text)">{{ item.obj.name }}</span>
+        <div class="progress" style="width:80px">
+          <div class="progress-fill" style="width:{% if total_drinks %}{% widthratio item.sold total_drinks 100 %}{% else %}0{% endif %}%;background:var(--accent)"></div>
+        </div>
+        <span class="mono" style="font-size:12px;color:var(--accent);width:24px;text-align:right">{{ item.sold }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Product Performance Table -->
+<div class="card" style="margin-bottom:20px">
+  <div class="card-title">🏅 Product Performance — click a row to see sale details</div>
+  <table class="table">
+    <thead>
+      <tr><th>Rank</th><th>Product</th><th>Sold Today</th><th>Revenue</th><th>Share</th></tr>
+    </thead>
+    <tbody>
+      {% for item in product_data %}
+      <tr style="cursor:pointer" onclick="window.location='{% url 'report' %}?product={{ item.obj.pk }}'">
+        <td class="text-muted">#{{ forloop.counter }}</td>
+        <td>{{ item.obj.emoji }} {{ item.obj.name }}</td>
+        <td><span class="mono text-accent fw-800">{{ item.sold }}</span></td>
+        <td class="mono text-accent">₱{{ item.revenue|floatformat:2 }}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="progress" style="width:80px">
+              <div class="progress-fill" style="width:{% if total_drinks %}{% widthratio item.sold total_drinks 100 %}{% else %}0{% endif %}%;background:var(--accent)"></div>
+            </div>
+            <span class="text-muted" style="font-size:11px">{% if total_drinks %}{% widthratio item.sold total_drinks 100 %}{% else %}0{% endif %}%</span>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Low Stock Alerts -->
+{% if low_stock %}
+<div class="card" style="border-color:#c0503a44;margin-bottom:20px">
+  <div class="card-title" style="color:var(--danger)">⚠️ Low Stock Alerts</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px">
+    {% for ing in low_stock %}
+    <div style="background:var(--surface2);border:1px solid {% if ing.status == 'critical' %}var(--danger){% else %}var(--warn){% endif %}44;border-radius:10px;padding:14px 16px">
+      <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px">{{ ing.name }}</div>
+      <div class="mono" style="font-size:20px;font-weight:800;color:{% if ing.status == 'critical' %}var(--danger){% else %}var(--warn){% endif %}">{{ ing.stock }}{{ ing.unit }}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">Reorder point: {{ ing.reorder_point }}{{ ing.unit }}</div>
+      <a href="{% url 'restock' ing.pk %}" class="btn btn-outline" style="margin-top:10px;font-size:11px;padding:6px 12px">Restock +{{ ing.reorder_qty }}{{ ing.unit }}</a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Recent Sales — clickable rows -->
+<div class="card">
+  <div class="flex-between" style="margin-bottom:14px">
+    <div class="card-title" style="margin-bottom:0">🕐 Recent Sales <span style="font-weight:400;color:var(--muted);font-size:11px">(click to view details)</span></div>
+    <a href="{% url 'pos' %}" class="btn btn-primary" style="font-size:12px;padding:8px 16px">+ Record Sale</a>
+  </div>
+  <table class="table">
+    <thead><tr><th>Time</th><th>Items</th><th>Total</th></tr></thead>
+    <tbody>
+      {% for sale in recent_sales %}
+      <tr style="cursor:pointer" onclick="window.location='{% url 'sale_detail' sale.pk %}'">
+        <td class="text-muted mono">{{ sale.created_at|time:"H:i" }}</td>
+        <td>
+          {% for item in sale.items.all %}
+          <span>{{ item.product.emoji }} {{ item.product.name }}{% if item.quantity > 1 %} ×{{ item.quantity }}{% endif %}</span>{% if not forloop.last %}, {% endif %}
+          {% endfor %}
+        </td>
+        <td class="mono text-accent fw-800">₱{{ sale.total|floatformat:2 }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="3" class="text-muted" style="text-align:center;padding:24px">No sales yet — <a href="{% url 'pos' %}" style="color:var(--accent)">record one now</a></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<style>
+.table tbody tr[onclick]:hover { background: #b5702a08; }
+</style>
+
+{% endblock %}

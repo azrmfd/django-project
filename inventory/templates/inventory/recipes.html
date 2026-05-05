@@ -1,0 +1,109 @@
+{% extends "inventory/base.html" %}
+{% block title %}Recipes — CafeTrack{% endblock %}
+{% block content %}
+
+<div style="margin-bottom:20px">
+  <h1 style="font-size:22px;font-weight:800">Recipe Book</h1>
+  <div class="text-muted" style="font-size:13px;margin-top:4px">Ingredient quantities per serving — drives automatic inventory deduction</div>
+</div>
+
+<!-- Category Filter Tabs -->
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px" id="rec-tabs">
+  <button type="button" class="cat-tab active" data-cat="all">All</button>
+  <button type="button" class="cat-tab" data-cat="drinks">☕ Drinks</button>
+  <button type="button" class="cat-tab" data-cat="pastries">🥐 Pastries</button>
+  <button type="button" class="cat-tab" data-cat="cakes">🍰 Cakes</button>
+  <button type="button" class="cat-tab" data-cat="cookies">🍪 Cookies</button>
+</div>
+
+{% regroup products by category as category_list %}
+{% for cat in category_list %}
+<div class="rec-section" data-cat="{{ cat.grouper }}" style="margin-bottom:28px">
+  <div style="font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:8px">
+    {% if cat.grouper == 'drinks' %}☕ Drinks
+    {% elif cat.grouper == 'pastries' %}🥐 Pastries
+    {% elif cat.grouper == 'cakes' %}🍰 Cakes
+    {% elif cat.grouper == 'cookies' %}🍪 Cookies
+    {% else %}{{ cat.grouper|capfirst }}{% endif %}
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px">
+    {% for product in cat.list %}
+    <div class="card" style="border-color:var(--accent)44">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+        <span style="font-size:38px">{{ product.emoji }}</span>
+        <div>
+          <div style="font-size:16px;font-weight:800;color:var(--text)">{{ product.name }}</div>
+          <div class="mono" style="font-size:18px;font-weight:800;color:var(--accent)">₱{{ product.price }}</div>
+        </div>
+      </div>
+
+      <div class="card-title">Ingredients per serving</div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px">
+        {% for ri in product.recipe_ingredients.all %}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--surface2);border-radius:7px">
+          <span style="font-size:13px;color:var(--text)">{{ ri.ingredient.name }}</span>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="mono" style="font-size:13px;font-weight:700;color:var(--accent)">{{ ri.quantity }}{{ ri.ingredient.unit }}</span>
+            <form method="post" style="margin:0">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="remove_ingredient">
+              <input type="hidden" name="ri_pk" value="{{ ri.pk }}">
+              <button type="submit" title="Remove" style="background:none;border:none;cursor:pointer;color:var(--danger);font-size:14px;padding:2px 4px;line-height:1" onclick="return confirm('Remove {{ ri.ingredient.name }} from recipe?')">✕</button>
+            </form>
+          </div>
+        </div>
+        {% empty %}
+        <div style="color:var(--muted);font-size:12px;text-align:center;padding:12px 0">No ingredients yet</div>
+        {% endfor %}
+      </div>
+
+      <!-- Add ingredient to this recipe -->
+      <details style="margin-top:4px">
+        <summary style="font-size:12px;color:var(--accent);cursor:pointer;font-weight:700;list-style:none;display:flex;align-items:center;gap:4px">
+          <span>＋ Add Ingredient</span>
+        </summary>
+        <form method="post" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add_ingredient">
+          <input type="hidden" name="product_pk" value="{{ product.pk }}">
+          <select name="ingredient_pk" class="form-input" style="font-size:12px;padding:8px 12px">
+            <option value="">— Select ingredient —</option>
+            {% for ing in all_ingredients %}
+            <option value="{{ ing.pk }}">{{ ing.name }} ({{ ing.unit }})</option>
+            {% endfor %}
+          </select>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="number" name="quantity" class="form-input" placeholder="Qty" step="0.1" min="0.1" style="width:90px;font-size:12px;padding:8px 12px">
+            <span style="font-size:11px;color:var(--muted)">per serving</span>
+            <button type="submit" class="btn btn-primary" style="font-size:12px;padding:8px 14px;margin-left:auto">Add</button>
+          </div>
+        </form>
+      </details>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+
+<style>
+.cat-tab { padding:7px 16px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;border:1.5px solid var(--border);background:var(--surface2);color:var(--muted);font-family:inherit;transition:all 0.15s; }
+.cat-tab.active { background:var(--accent);color:#fff;border-color:var(--accent); }
+.cat-tab:hover:not(.active) { border-color:var(--accent);color:var(--accent); }
+.rec-section.hidden { display:none; }
+details summary::-webkit-details-marker { display:none; }
+</style>
+
+<script>
+document.querySelectorAll('#rec-tabs .cat-tab').forEach(tab => {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('#rec-tabs .cat-tab').forEach(t => t.classList.remove('active'));
+    this.classList.add('active');
+    const cat = this.dataset.cat;
+    document.querySelectorAll('.rec-section').forEach(s => {
+      s.classList.toggle('hidden', cat !== 'all' && s.dataset.cat !== cat);
+    });
+  });
+});
+</script>
+
+{% endblock %}
